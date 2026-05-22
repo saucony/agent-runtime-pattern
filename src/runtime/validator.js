@@ -1,5 +1,6 @@
 const REQUIRED_BY_TYPE = {
   heartbeat: ["at"],
+  acknowledged: ["ticketId", "message", "at"],
   observed: ["ticketId", "summary", "at"],
   researched: ["ticketId", "sources", "at"],
   recommended: ["ticketId", "recommendation", "at"],

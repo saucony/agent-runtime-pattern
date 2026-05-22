@@ -46,7 +46,7 @@ const RULES = [
   },
   {
     name: "private source family name",
-    pattern: new RegExp(`\\b(${privateNamePattern})\\b`, "g")
+    pattern: new RegExp(`\\b(${privateNamePattern})\\b`, "gi")
   }
 ];
 

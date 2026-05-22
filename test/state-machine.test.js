@@ -40,3 +40,57 @@ test("recommendation is not permission", () => {
     /not been approved/
   );
 });
+
+test("acknowledgement is not approval or completion", () => {
+  const events = createToySupportTriageEvents();
+  const throughAcknowledgement = events.slice(0, events.findIndex((event) => event.type === "approved"));
+  const state = throughAcknowledgement.reduce((current, event) => applyEvent(current, event), createInitialState());
+
+  assert.equal(state.stage, "approval_requested");
+  assert.equal(state.ackCount, 1);
+  assert.equal(state.completed, false);
+  assert.throws(() => assertComplete(state), /not complete/);
+  assert.throws(
+    () => applyEvent(state, {
+      type: "executed_stub",
+      ticketId: "ticket-demo-001",
+      previewId: "preview-demo-001",
+      result: "Attempted execution after acknowledgement but before approval.",
+      at: "2026-05-21T18:02:25.000Z"
+    }),
+    /not been approved/
+  );
+});
+
+test("events must be timestamp-monotonic", () => {
+  const state = createToySupportTriageEvents()
+    .slice(0, 2)
+    .reduce((current, event) => applyEvent(current, event), createInitialState());
+
+  assert.throws(
+    () => applyEvent(state, {
+      type: "researched",
+      ticketId: "ticket-demo-001",
+      sources: ["docs/navigation.md"],
+      at: "2026-05-21T17:59:59.000Z"
+    }),
+    /time moved backwards/
+  );
+});
+
+test("acknowledgement after completion is rejected", () => {
+  const state = createToySupportTriageEvents().reduce(
+    (current, event) => applyEvent(current, event),
+    createInitialState()
+  );
+
+  assert.throws(
+    () => applyEvent(state, {
+      type: "acknowledged",
+      ticketId: "ticket-demo-001",
+      message: "Late acknowledgement after completion.",
+      at: "2026-05-21T18:04:00.000Z"
+    }),
+    /after completion/
+  );
+});

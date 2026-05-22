@@ -8,7 +8,7 @@ This repo is publish-ready only when every item below is true.
 - Runtime code is synthetic and does not copy private source.
 - Example domain is generic support triage only.
 - Sample proof is generated from replayed synthetic events.
-- Tests cover valid flow, replay, unsafe transitions, stale heartbeat, and completion proof.
+- Tests cover valid flow, append behavior, lane classification, replay, unsafe transitions, acknowledgement boundaries, stale heartbeat, timestamp monotonicity, and completion proof.
 
 ## Security And Redaction
 

@@ -1,6 +1,6 @@
 # agent-runtime-pattern
 
-A dependency-zero reference pattern for durable AI-agent runtimes: append-only event logs, authority-gated transitions, validation-before-action, heartbeat/liveness, replayable state, and proof artifacts.
+A dependency-zero reference pattern for durable AI-agent runtimes: append-only event logs, logical event lanes, authority-gated transitions, validation-before-action, heartbeat/liveness, replayable state, and proof artifacts.
 
 This repository uses only synthetic examples. It contains no client code, private schemas, credentials, deployment details, private integrations, or live operational data.
 
@@ -11,6 +11,7 @@ Most agent demos show the happy path: a model decides, a tool runs, and the UI s
 This repo focuses on the control boundary instead:
 
 - observation is not permission,
+- acknowledgement is not permission,
 - recommendation is not permission,
 - approval is scoped to one exact preview,
 - execution is blocked when liveness is stale,
@@ -42,28 +43,33 @@ observed
   -> recommended
   -> previewed
   -> approval_requested
-  -> approved or rejected
-  -> executed_stub
-  -> reconciled
-  -> proof_written
+     -> acknowledged (optional control event, no authority)
+     -> approved -> executed_stub -> reconciled -> proof_written
+     -> rejected -> proof_written
 ```
 
 ## What The Tests Prove
 
 - Valid flow reaches `proof_written`.
 - Execution before approval fails.
+- Acknowledgement before approval does not authorize execution.
 - Approval for one preview cannot execute a different preview.
 - Stale heartbeat blocks execution.
 - Rejected preview cannot execute.
 - A replacement preview after rejection requires a new approval.
+- Event timestamps cannot move backwards.
+- Event lanes separate control, authority, action, and proof.
 - Replay reconstructs final state.
 - Completion without proof fails.
+- Post-completion acknowledgement fails.
 
 ## Files To Read First
 
 - `docs/architecture.md`
 - `docs/reviewer-guide.md`
+- `docs/lane-model.md`
 - `docs/authority-ladder.md`
+- `docs/operating-envelope.md`
 - `docs/workorder-template.md`
 - `docs/evidence-checklist.md`
 - `examples/toy_support_triage/sample-proof.md`

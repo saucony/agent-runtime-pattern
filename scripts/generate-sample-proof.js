@@ -14,6 +14,7 @@ assertComplete(state);
 
 const executed = events.find((event) => event.type === "executed_stub");
 const approved = events.find((event) => event.type === "approved");
+const acknowledged = events.find((event) => event.type === "acknowledged");
 const proof = [
   "# Sample Proof",
   "",
@@ -28,6 +29,7 @@ const proof = [
   "Result:",
   "",
   "- Synthetic support-triage action reached `proof_written`.",
+  `- Acknowledgement was recorded at \`${acknowledged.at}\`, but did not grant action authority.`,
   `- Operator \`${approved.operator}\` approved only preview \`${approved.previewId}\`.`,
   `- Execution result: ${executed.result}`,
   "- Replay reconstructs the final state from the event stream.",
@@ -36,10 +38,11 @@ const proof = [
   "Evidence:",
   "",
   "- Event stream is append-only JSONL.",
+  "- Logical lanes separate liveness, control, observation, recommendation, authority, action, reconciliation, and proof.",
   "- Approval is scoped to one preview ID.",
   "- Execution is a local stub only.",
   "- No live tool, API, browser, or external system is contacted.",
-  "- Tests reject execution before approval, mismatched preview execution, stale heartbeat execution, rejected preview execution, and completion without proof.",
+  "- Tests reject execution before approval, acknowledgement-as-approval, mismatched preview execution, stale heartbeat execution, rejected preview execution, timestamp rollback, and completion without proof.",
   "",
   "Public-safety note:",
   "",

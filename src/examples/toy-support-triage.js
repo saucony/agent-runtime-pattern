@@ -36,6 +36,12 @@ export function createToySupportTriageEvents() {
       at: "2026-05-21T18:02:10.000Z"
     },
     {
+      type: "acknowledged",
+      ticketId: "ticket-demo-001",
+      message: "Operator saw the preview; this is not approval and not completion.",
+      at: "2026-05-21T18:02:20.000Z"
+    },
+    {
       type: "approved",
       ticketId: "ticket-demo-001",
       previewId: "preview-demo-001",

@@ -44,3 +44,14 @@
 - Added validator tests for unsupported event types, missing fields, invalid timestamps, and malformed sources.
 - Strengthened redaction scanning for private source-family names without embedding those names as literals in public prose.
 - Still no package installation, registry access, GitHub remote creation, or live integration.
+
+## 2026-05-21 - Cross-Exam Corrections
+
+- Fixed the append-only concept by adding `appendJsonlEvent` and `appendJsonlEvents`.
+- Added a public-safe logical lane model with `src/runtime/lanes.js` and `docs/lane-model.md`.
+- Added `acknowledged` as a control event that has no action or completion authority.
+- Added timestamp-monotonic state-machine enforcement.
+- Added operating-envelope documentation to reflect bounded local runtime discipline.
+- Added tests for append behavior, lane classification, acknowledgement boundaries, and timestamp rollback.
+- Clarified that acknowledgement is an optional control event, not a runtime stage transition.
+- Regenerated sample proof from the revised event stream.

@@ -15,7 +15,7 @@ test("replay reconstructs final runtime state", () => {
   assert.equal(state.currentPreviewId, "preview-demo-001");
   assert.equal(state.approvedPreviewId, "preview-demo-001");
   assert.equal(state.completed, true);
-  assert.equal(state.eventCount, 10);
+  assert.equal(state.eventCount, 11);
 });
 
 test("JSONL event log round-trips through local filesystem", async () => {

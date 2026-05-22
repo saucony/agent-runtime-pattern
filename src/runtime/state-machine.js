@@ -9,6 +9,8 @@ export function createInitialState() {
     approvedPreviewId: null,
     rejectedPreviewIds: [],
     lastHeartbeatAt: null,
+    lastEventAt: null,
+    ackCount: 0,
     proofPath: null,
     eventCount: 0,
     completed: false
@@ -19,11 +21,11 @@ export function applyEvent(previousState, event) {
   validateEvent(event);
 
   const state = cloneState(previousState);
+  assertMonotonicEventTime(state, event);
 
   if (event.type === "heartbeat") {
     state.lastHeartbeatAt = event.at;
-    state.eventCount += 1;
-    return state;
+    return recordEvent(state, event);
   }
 
   assertTicketConsistency(state, event);
@@ -33,6 +35,15 @@ export function applyEvent(previousState, event) {
       requireStage(state, "idle", event.type);
       state.stage = "observed";
       state.ticketId = event.ticketId;
+      break;
+    case "acknowledged":
+      if (state.stage === "idle") {
+        throw new Error("Cannot acknowledge before observation");
+      }
+      if (state.completed) {
+        throw new Error("Cannot acknowledge after completion");
+      }
+      state.ackCount += 1;
       break;
     case "researched":
       requireStage(state, "observed", event.type);
@@ -88,6 +99,11 @@ export function applyEvent(previousState, event) {
       throw new Error(`Unhandled event type: ${event.type}`);
   }
 
+  return recordEvent(state, event);
+}
+
+function recordEvent(state, event) {
+  state.lastEventAt = event.at;
   state.eventCount += 1;
   return state;
 }
@@ -103,6 +119,12 @@ function cloneState(state) {
     ...state,
     rejectedPreviewIds: [...state.rejectedPreviewIds]
   };
+}
+
+function assertMonotonicEventTime(state, event) {
+  if (state.lastEventAt && Date.parse(event.at) < Date.parse(state.lastEventAt)) {
+    throw new Error(`Event time moved backwards: ${event.at} is before ${state.lastEventAt}`);
+  }
 }
 
 function requireStage(state, expected, eventType) {

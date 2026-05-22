@@ -15,3 +15,7 @@ Before calling work complete:
 - No live integration was called.
 - Sample proof exists under `examples/toy_support_triage/sample-proof.md`.
 - Replay reconstructs the final state from the event stream.
+- Acknowledgement is verified as non-authorizing.
+- Post-completion acknowledgement is rejected.
+- Logical lane classification is verified.
+- Event timestamp monotonicity is verified.

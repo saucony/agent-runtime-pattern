@@ -2,13 +2,14 @@
 
 The runtime separates agent reasoning from operator authority.
 
-| Stage | Meaning | Authority level |
+| Stage or event | Meaning | Authority level |
 |---|---|---|
 | `observed` | The system noticed an input. | No action authority |
 | `researched` | The system gathered context. | No action authority |
 | `recommended` | The system proposed what should happen. | No action authority |
 | `previewed` | The system produced the exact action preview. | No action authority |
 | `approval_requested` | The operator is asked to approve one preview. | No action authority |
+| `acknowledged` | A control signal says the preview was seen. | No action authority |
 | `approved` | The operator approved one exact preview. | Scoped action authority |
 | `executed_stub` | The approved action was simulated locally. | No external authority in this repo |
 | `reconciled` | The action result was checked against expectation. | No new action authority |
@@ -17,6 +18,8 @@ The runtime separates agent reasoning from operator authority.
 ## Core Rule
 
 Acknowledgement is not completion.
+
+Acknowledgement is not permission.
 
 Recommendation is not permission.
 

@@ -1,5 +1,20 @@
-import { mkdir, readFile, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
+
+export async function appendJsonlEvent(filePath, event) {
+  await mkdir(dirname(filePath), { recursive: true });
+  await appendFile(filePath, `${JSON.stringify(event)}\n`, "utf8");
+}
+
+export async function appendJsonlEvents(filePath, events) {
+  if (events.length === 0) {
+    return;
+  }
+
+  await mkdir(dirname(filePath), { recursive: true });
+  const body = events.map((event) => JSON.stringify(event)).join("\n");
+  await appendFile(filePath, `${body}\n`, "utf8");
+}
 
 export async function writeJsonl(filePath, events) {
   await mkdir(dirname(filePath), { recursive: true });

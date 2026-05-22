@@ -29,11 +29,14 @@ This proves:
 ## Design Signals
 
 - Event history is append-only and replayable.
+- Logical lanes separate liveness, control, observation, recommendation, authority, action, reconciliation, and proof.
+- Acknowledgement does not imply permission or completion.
 - Recommendation does not imply permission.
 - Approval is scoped to one exact preview.
 - Rejected previews cannot execute.
 - A new preview after rejection must be separately approved.
 - Stale heartbeat blocks execution.
+- Event timestamps cannot move backwards.
 - Completion requires proof.
 
 ## Security Signals
