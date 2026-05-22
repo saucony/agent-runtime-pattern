@@ -1,0 +1,10 @@
+{
+  "ticketId": "ticket-demo-001",
+  "summary": "User cannot find the export button after the workspace layout changed.",
+  "operator": "demo-operator",
+  "constraints": [
+    "No external systems are contacted.",
+    "Execution is represented by a local stub event.",
+    "Completion requires a proof artifact."
+  ]
+}

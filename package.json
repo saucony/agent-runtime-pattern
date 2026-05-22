@@ -1,0 +1,19 @@
+{
+  "name": "agent-runtime-pattern",
+  "version": "0.1.0",
+  "description": "Dependency-zero reference pattern for durable, authority-gated AI agent runtimes.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "test": "node --test",
+    "proof": "node scripts/generate-sample-proof.js",
+    "scan": "node scripts/redaction-scan.js",
+    "verify": "node scripts/verify-public-ready.js"
+  },
+  "dependencies": {},
+  "devDependencies": {},
+  "engines": {
+    "node": ">=20"
+  }
+}
