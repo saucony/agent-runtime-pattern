@@ -72,7 +72,7 @@ Any new dependency, action, extension, binary, container, or remote script must 
 
 ## Implementation Consequence
 
-The public proof should demonstrate disciplined runtime design without pulling from npm or PyPI. That is a stronger signal for the OpenAI/Codex audience than a prettier demo that depends on fresh package downloads during a supply-chain incident window.
+The public proof should demonstrate disciplined runtime design without pulling from npm or PyPI. That is a stronger signal for technical reviewers than a prettier demo that depends on fresh package downloads during a supply-chain incident window.
 
 ## Verification Required Before Final
 
