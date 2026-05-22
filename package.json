@@ -4,7 +4,28 @@
   "description": "Dependency-zero reference pattern for durable, authority-gated AI agent runtimes.",
   "type": "module",
   "private": true,
+  "main": "./src/index.js",
+  "exports": "./src/index.js",
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/saucony/agent-runtime-pattern.git"
+  },
+  "homepage": "https://github.com/saucony/agent-runtime-pattern#readme",
+  "bugs": {
+    "url": "https://github.com/saucony/agent-runtime-pattern/issues"
+  },
+  "keywords": [
+    "agents",
+    "agent-runtime",
+    "event-log",
+    "state-machine",
+    "authority-gates",
+    "replay",
+    "liveness",
+    "developer-tools"
+  ],
+  "sideEffects": false,
   "scripts": {
     "test": "node --test",
     "proof": "node scripts/generate-sample-proof.js",

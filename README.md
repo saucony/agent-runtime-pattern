@@ -31,9 +31,9 @@ See:
 
 - `SECURITY_PREFLIGHT.md`
 - `SECURITY.md`
-- `PUBLISHING_CHECKLIST.md`
 - `docs/supply-chain-policy.md`
 - `docs/download-decision-log.md`
+- `docs/release-checklist.md`
 
 ## Runtime Flow
 
@@ -63,6 +63,17 @@ observed
 - Completion without proof fails.
 - Post-completion acknowledgement fails.
 
+## What This Demonstrates
+
+The fixture is intentionally small, but the pattern maps to larger agent infrastructure concerns:
+
+- stateful workflows for long-running agent tasks,
+- control-plane events separated from action authority,
+- replayable state for debugging and evaluation,
+- liveness checks before consequential execution,
+- clean boundaries between recommendation, approval, action, reconciliation, and proof,
+- local verification without expanding supply-chain risk.
+
 ## Files To Read First
 
 - `docs/architecture.md`
@@ -73,6 +84,7 @@ observed
 - `docs/workorder-template.md`
 - `docs/evidence-checklist.md`
 - `examples/toy_support_triage/sample-proof.md`
+- `CHANGELOG.md`
 
 ## Run It
 

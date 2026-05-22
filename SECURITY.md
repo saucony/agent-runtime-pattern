@@ -17,7 +17,7 @@ It uses only local Node.js built-ins and does not require:
 
 ## Reporting Issues
 
-For public release, use GitHub Security Advisories if the repository is published on GitHub. Until then, keep reports local and do not attach private system paths, credentials, or client data.
+Use GitHub Security Advisories where available. Do not attach private system paths, credentials, client data, production logs, or non-public implementation details to public reports.
 
 ## Dependency Policy
 

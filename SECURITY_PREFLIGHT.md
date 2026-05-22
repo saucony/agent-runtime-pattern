@@ -2,7 +2,7 @@
 
 Date: 2026-05-21
 
-This repository is being built during an active supply-chain-risk period for developer tooling. The implementation policy is therefore intentionally stricter than a normal public demo repo.
+This repository was created with a conservative supply-chain posture for developer tooling. The implementation policy is intentionally stricter than a normal public demo repo.
 
 ## Current Threat Model
 
