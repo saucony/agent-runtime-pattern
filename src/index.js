@@ -6,3 +6,4 @@ export { applyEvent, assertComplete, createInitialState } from "./runtime/state-
 export { groupEventsByLane, isAuthorityEvent, laneForEvent, LANES } from "./runtime/lanes.js";
 export { EVENT_TYPES, validateEvent } from "./runtime/validator.js";
 export { actionDigest, actionFrom } from "./runtime/action.js";
+export { prepare, deliver, inspect, replayDelivery, settle } from "./runtime/delivery.js";
