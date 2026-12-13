@@ -25,6 +25,28 @@ node --test test/approval-binding.test.js test/delivery.test.js
 node scripts/verify-public-ready.js    # full suite, trace comparison, sample proof and scans
 ```
 
+## Can a retry prevent duplicates and still leave you guessing?
+
+Yes. In [Song Xu’s November 2026 preprint, p. 8](https://arxiv.org/pdf/2611.23353v2#page=8), two configurations each recorded **zero repeated effects in 100 Linux trials** in the F4 supplement. Without reconciliation, all 100 outcomes remained ambiguous. With it, none did.
+
+Try a local experiment that starts each recovery policy from the same lost receipt.
+
+```sh
+node scripts/compare.js
+```
+
+| Recovery from the same saved crash | Extra replies | Worker still uncertain? |
+| --- | ---: | --- |
+| Key retained, retry response lost again | 0 | Yes |
+| Key retained, retry response saved | 0 | No |
+| Key expired, stop without lookup | 0 | Yes |
+| Key expired, look up the original | 0 | No |
+| Key expired, blindly resend and discard response | 1 | Yes |
+
+These are five local outcomes, one per branch. The [observer](scripts/compare.js#L19) reads both journals after each decision. A worker needs a matching receipt to resolve the case. The key alone supplies no evidence that a reply landed.
+
+[Check the five outcomes](test/comparison.test.js#L5) · [Research context and limits](docs/reviewer-guide.md#what-the-comparison-measures)
+
 ## Two different questions
 
 **What was approved?** The original [regression test](test/approval-binding.test.js) changes a navigation tip to “Your export was deleted.” With the same preview ID, the old reducer still reached `proof_written`. Approval now binds a [versioned tuple](src/runtime/action.js) containing the operation, revision, ticket, preview, destination, context and exact text. An edit clears authority, even if the next edit restores the original text.
