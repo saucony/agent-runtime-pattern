@@ -1,3 +1,4 @@
+import { actionFrom, checkDigest } from "./action.js";
 import { assertCanExecute } from "./authority-gate.js";
 import { validateEvent } from "./validator.js";
 
@@ -5,6 +6,9 @@ export function createInitialState() {
   return {
     stage: "idle",
     ticketId: null,
+    action: null,
+    revision: 0,
+    approvedDigest: null,
     currentPreviewId: null,
     approvedPreviewId: null,
     rejectedPreviewIds: [],
@@ -54,10 +58,16 @@ export function applyEvent(previousState, event) {
       state.stage = "recommended";
       break;
     case "previewed":
-      requireOneOfStages(state, ["recommended", "rejected"], event.type);
+      requireOneOfStages(state, ["recommended", "previewed", "approval_requested", "approved", "rejected"], event.type);
       if (state.rejectedPreviewIds.includes(event.previewId)) {
         throw new Error("Cannot reuse a rejected preview");
       }
+      if (state.action && state.action.operationId !== event.operationId) {
+        throw new Error("Cannot change operationId within one history");
+      }
+      state.action = actionFrom(event);
+      state.revision += 1;
+      state.approvedDigest = null;
       state.stage = "previewed";
       state.currentPreviewId = event.previewId;
       state.approvedPreviewId = null;
@@ -71,6 +81,7 @@ export function applyEvent(previousState, event) {
       requireStage(state, "approval_requested", event.type);
       assertPreviewMatches(state, event);
       state.stage = "approved";
+      state.approvedDigest = event.digest;
       state.approvedPreviewId = event.previewId;
       break;
     case "rejected":
@@ -150,6 +161,7 @@ function assertTicketConsistency(state, event) {
 }
 
 function assertPreviewMatches(state, event) {
+  checkDigest(state, event);
   if (event.previewId !== state.currentPreviewId) {
     throw new Error(`Preview mismatch: ${event.previewId} does not match ${state.currentPreviewId}`);
   }

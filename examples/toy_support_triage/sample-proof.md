@@ -15,13 +15,13 @@ Result:
 - Operator `demo-operator` approved only preview `preview-demo-001`.
 - Execution result: Stubbed send only; no external system was contacted.
 - Replay reconstructs the final state from the event stream.
-- Completion is not accepted until proof exists.
+- The stub checks a proof path in the event stream. This script writes the file.
 
 Evidence:
 
 - Event stream is append-only JSONL.
 - Logical lanes separate liveness, control, observation, recommendation, authority, action, reconciliation, and proof.
-- Approval is scoped to one preview ID.
+- Approval binds reply, destination, context and revision via e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c.
 - Execution is a local stub only.
 - No live tool, API, browser, or external system is contacted.
 - Tests reject execution before approval, acknowledgement-as-approval, mismatched preview execution, stale heartbeat execution, rejected preview execution, timestamp rollback, and completion without proof.

@@ -1,4 +1,17 @@
+import { actionDigest } from "../runtime/action.js";
+
 export function createToySupportTriageEvents() {
+  const preview = {
+    type: "previewed",
+    ticketId: "ticket-demo-001",
+    previewId: "preview-demo-001",
+    operationId: "reply-42",
+    target: "requester",
+    context: "helpdesk / policy-v3",
+    diff: "The export button moved to the top-right toolbar under More actions.",
+    at: "2026-05-21T18:02:00.000Z"
+  };
+  const digest = actionDigest(preview, 1);
   return [
     {
       type: "heartbeat",
@@ -22,15 +35,10 @@ export function createToySupportTriageEvents() {
       recommendation: "Send a concise reply with the new export location and attach the layout note.",
       at: "2026-05-21T18:01:40.000Z"
     },
-    {
-      type: "previewed",
-      ticketId: "ticket-demo-001",
-      previewId: "preview-demo-001",
-      diff: "Draft reply: The export button moved to the top-right toolbar under More actions.",
-      at: "2026-05-21T18:02:00.000Z"
-    },
+    preview,
     {
       type: "approval_requested",
+      digest,
       ticketId: "ticket-demo-001",
       previewId: "preview-demo-001",
       at: "2026-05-21T18:02:10.000Z"
@@ -43,6 +51,7 @@ export function createToySupportTriageEvents() {
     },
     {
       type: "approved",
+      digest,
       ticketId: "ticket-demo-001",
       previewId: "preview-demo-001",
       operator: "demo-operator",
@@ -50,6 +59,7 @@ export function createToySupportTriageEvents() {
     },
     {
       type: "executed_stub",
+      digest,
       ticketId: "ticket-demo-001",
       previewId: "preview-demo-001",
       result: "Stubbed send only; no external system was contacted.",

@@ -32,6 +32,7 @@ test("recommendation is not permission", () => {
   assert.throws(
     () => applyEvent(state, {
       type: "executed_stub",
+      digest: createToySupportTriageEvents()[7].digest,
       ticketId: "ticket-demo-001",
       previewId: "preview-demo-001",
       result: "Attempted execution without approval.",
@@ -53,6 +54,7 @@ test("acknowledgement is not approval or completion", () => {
   assert.throws(
     () => applyEvent(state, {
       type: "executed_stub",
+      digest: createToySupportTriageEvents()[7].digest,
       ticketId: "ticket-demo-001",
       previewId: "preview-demo-001",
       result: "Attempted execution after acknowledgement but before approval.",

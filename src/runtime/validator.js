@@ -1,14 +1,16 @@
+import { ACTION_FIELDS } from "./action.js";
+
 const REQUIRED_BY_TYPE = {
   heartbeat: ["at"],
   acknowledged: ["ticketId", "message", "at"],
   observed: ["ticketId", "summary", "at"],
   researched: ["ticketId", "sources", "at"],
   recommended: ["ticketId", "recommendation", "at"],
-  previewed: ["ticketId", "previewId", "diff", "at"],
-  approval_requested: ["ticketId", "previewId", "at"],
-  approved: ["ticketId", "previewId", "operator", "at"],
-  rejected: ["ticketId", "previewId", "operator", "reason", "at"],
-  executed_stub: ["ticketId", "previewId", "result", "at"],
+  previewed: [...ACTION_FIELDS, "at"],
+  approval_requested: ["ticketId", "previewId", "digest", "at"],
+  approved: ["ticketId", "previewId", "operator", "digest", "at"],
+  rejected: ["ticketId", "previewId", "operator", "reason", "digest", "at"],
+  executed_stub: ["ticketId", "previewId", "result", "digest", "at"],
   reconciled: ["ticketId", "result", "at"],
   proof_written: ["ticketId", "proofPath", "at"]
 };
@@ -25,7 +27,7 @@ export function validateEvent(event) {
   }
 
   for (const field of REQUIRED_BY_TYPE[event.type]) {
-    if (!(field in event)) {
+    if (!Object.hasOwn(event, field)) {
       throw new Error(`Missing required field '${field}' for ${event.type}`);
     }
   }
@@ -37,6 +39,12 @@ export function validateEvent(event) {
 
     if (typeof event[field] !== "string" || event[field].trim() === "") {
       throw new Error(`${field} must be a non-empty string`);
+    }
+  }
+
+  for (const field of Object.keys(event)) {
+    if (field !== "type" && !REQUIRED_BY_TYPE[event.type].includes(field)) {
+      throw new Error(`Unexpected field '${field}' for ${event.type}`);
     }
   }
 

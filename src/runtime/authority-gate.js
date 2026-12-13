@@ -1,3 +1,4 @@
+import { checkDigest } from "./action.js";
 import { isHeartbeatFresh } from "./heartbeat.js";
 
 export function assertCanExecute(state, event) {
@@ -15,6 +16,11 @@ export function assertCanExecute(state, event) {
 
   if (state.rejectedPreviewIds.includes(event.previewId)) {
     throw new Error("Execution denied: preview was rejected");
+  }
+
+  checkDigest(state, event);
+  if (event.digest !== state.approvedDigest || event.ticketId !== state.ticketId) {
+    throw new Error("Execution denied: approval binding mismatch");
   }
 
   if (!isHeartbeatFresh(state.lastHeartbeatAt, event.at)) {
