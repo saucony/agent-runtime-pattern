@@ -3,7 +3,8 @@ import { createToySupportTriageEvents } from "../src/examples/toy-support-triage
 
 const [command, directory, option, extra] = process.argv.slice(2);
 const codes = ["intent", "service", "receipt"];
-const at = "2026-05-21T18:03:00.000Z"; // Synthetic clock shared by every process.
+// Fixed instants in the synthetic clock.
+const at = option === "expire" ? "2026-05-21T18:04:00.000Z" : "2026-05-21T18:03:00.000Z";
 
 try {
   if (!command || command === "--json") {
@@ -14,7 +15,7 @@ try {
     let decision = command;
     if (command === "init" && ["keyed", "unkeyed"].includes(option)) {
       prepare(directory, createToySupportTriageEvents().slice(0, 8), option);
-    } else if (command === "run" && (!option || option === "delay" || codes.includes(option))) {
+    } else if (command === "run" && (!option || ["delay", "expire"].includes(option) || codes.includes(option))) {
       decision = deliver(directory, at, {
         delay: option === "delay",
         checkpoint(point) {

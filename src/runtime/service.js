@@ -1,13 +1,23 @@
 import { actionDigest } from "./action.js";
 import { journal } from "./journal.js";
+import { parseTime } from "./heartbeat.js";
+
+// Fixture time only. The first delivery starts the provider's retention clock.
+export const KEY_TTL_MS = 60_000;
+
+export function retention(mode) {
+  if (mode === "keyed") return KEY_TTL_MS;
+  if (mode === "unkeyed") return 0;
+  throw new Error("Unknown inbox contract");
+}
 
 // A separate synthetic inbox. Each delivered record IS one visible reply.
 // The service owns deduplication. A queued request can land after an empty lookup.
 export function inbox(directory, mode, create = false) {
-  if (!["keyed", "unkeyed"].includes(mode)) throw new Error("Unknown inbox contract");
+  const ttl = retention(mode);
   const log = journal(directory, "inbox", create);
-  if (create) log.append({ mode });
-  if (log.records[0]?.mode !== mode) throw new Error("Inbox contract mismatch");
+  if (create) log.append({ mode, ttl });
+  if (log.records[0]?.mode !== mode || log.records[0].ttl !== ttl) throw new Error("Inbox contract mismatch");
 
   const delivered = [];
   const pending = [];
@@ -32,13 +42,15 @@ export function inbox(directory, mode, create = false) {
     return { operationId, digest, id: `reply-${delivered.indexOf(matches[0]) + 1}` };
   }
 
-  function send(action, revision, digest, delay) {
+  function send(action, revision, digest, at, delay = false) {
     if (actionDigest(action, revision) !== digest) throw new Error("Inbox digest mismatch");
-    const entry = { action, revision, digest };
+    const now = parseTime(at);
+    const entry = { action, revision, digest, at };
     if (mode === "keyed") {
       if (delay) throw new Error("Delay only supported for unkeyed requests");
-      const existing = lookup(action.operationId, digest);
-      if (existing) {
+      const prior = delivered.find(row => row.action.operationId === action.operationId);
+      if (prior && now - parseTime(prior.at) < ttl) {
+        const existing = lookup(action.operationId, digest);
         log.append({ kind: "duplicate", ...entry });
         return existing;
       }

@@ -29,9 +29,10 @@ function blindRetry() {
     const service = inbox(root, "unkeyed", true);
     const events = createToySupportTriageEvents().slice(0, 8);
     const { action, revision, approvedDigest } = replayEvents(events);
-    service.send(action, revision, approvedDigest, true);
+    const at = "2026-05-21T18:03:00.000Z";
+    service.send(action, revision, approvedDigest, at, true);
     const empty = service.lookup(action.operationId, approvedDigest);
-    service.send(action, revision, approvedDigest);
+    service.send(action, revision, approvedDigest, at);
     service.settle();
     return { empty, effects: service.delivered.length, inbox: service.records };
   } finally {
@@ -87,7 +88,7 @@ export function describe({ edit, blind, before, after, late }) {
       lines.push(`  ${command.padEnd(30)}${status.padEnd(12)}${requests}         ${effects}        ${decision}`);
     }
   }
-  lines.push("", "Keyed retry reuses reply-42. Without deduplication, an empty lookup means wait.",
+  lines.push("", "Keyed retry reuses reply-42 within 60 simulated seconds. Without deduplication, an empty lookup means wait.",
     `Blind retry control → ${blind.effects} replies. Use --json for both logs and the rejected history.`);
   return lines.join("\n");
 }

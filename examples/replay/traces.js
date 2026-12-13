@@ -88,7 +88,8 @@ const traces = {
     "effects": 2,
     "inbox": [
       {
-        "mode": "unkeyed"
+        "mode": "unkeyed",
+        "ttl": 0
       },
       {
         "kind": "queued",
@@ -101,7 +102,8 @@ const traces = {
           "diff": "The export button moved to the top-right toolbar under More actions."
         },
         "revision": 1,
-        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c"
+        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c",
+        "at": "2026-05-21T18:03:00.000Z"
       },
       {
         "kind": "delivered",
@@ -114,7 +116,8 @@ const traces = {
           "diff": "The export button moved to the top-right toolbar under More actions."
         },
         "revision": 1,
-        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c"
+        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c",
+        "at": "2026-05-21T18:03:00.000Z"
       },
       {
         "kind": "settled",
@@ -127,7 +130,8 @@ const traces = {
           "diff": "The export button moved to the top-right toolbar under More actions."
         },
         "revision": 1,
-        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c"
+        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c",
+        "at": "2026-05-21T18:03:00.000Z"
       }
     ]
   },
@@ -136,6 +140,7 @@ const traces = {
       {
         "kind": "opened",
         "mode": "keyed",
+        "ttl": 60000,
         "events": [
           {
             "type": "heartbeat",
@@ -220,7 +225,8 @@ const traces = {
     ],
     "inbox": [
       {
-        "mode": "keyed"
+        "mode": "keyed",
+        "ttl": 60000
       },
       {
         "kind": "delivered",
@@ -233,7 +239,8 @@ const traces = {
           "diff": "The export button moved to the top-right toolbar under More actions."
         },
         "revision": 1,
-        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c"
+        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c",
+        "at": "2026-05-21T18:03:00.000Z"
       }
     ],
     "steps": [
@@ -304,6 +311,7 @@ const traces = {
       {
         "kind": "opened",
         "mode": "keyed",
+        "ttl": 60000,
         "events": [
           {
             "type": "heartbeat",
@@ -388,7 +396,8 @@ const traces = {
     ],
     "inbox": [
       {
-        "mode": "keyed"
+        "mode": "keyed",
+        "ttl": 60000
       },
       {
         "kind": "delivered",
@@ -401,7 +410,8 @@ const traces = {
           "diff": "The export button moved to the top-right toolbar under More actions."
         },
         "revision": 1,
-        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c"
+        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c",
+        "at": "2026-05-21T18:03:00.000Z"
       },
       {
         "kind": "duplicate",
@@ -414,7 +424,8 @@ const traces = {
           "diff": "The export button moved to the top-right toolbar under More actions."
         },
         "revision": 1,
-        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c"
+        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c",
+        "at": "2026-05-21T18:03:00.000Z"
       }
     ],
     "steps": [
@@ -485,6 +496,7 @@ const traces = {
       {
         "kind": "opened",
         "mode": "unkeyed",
+        "ttl": 0,
         "events": [
           {
             "type": "heartbeat",
@@ -562,7 +574,8 @@ const traces = {
     ],
     "inbox": [
       {
-        "mode": "unkeyed"
+        "mode": "unkeyed",
+        "ttl": 0
       },
       {
         "kind": "queued",
@@ -575,7 +588,8 @@ const traces = {
           "diff": "The export button moved to the top-right toolbar under More actions."
         },
         "revision": 1,
-        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c"
+        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c",
+        "at": "2026-05-21T18:03:00.000Z"
       },
       {
         "kind": "settled",
@@ -588,7 +602,8 @@ const traces = {
           "diff": "The export button moved to the top-right toolbar under More actions."
         },
         "revision": 1,
-        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c"
+        "digest": "e27098653538611498060c5159d3d5f2c7189f15331b634bf2252e564925663c",
+        "at": "2026-05-21T18:03:00.000Z"
       }
     ],
     "steps": [

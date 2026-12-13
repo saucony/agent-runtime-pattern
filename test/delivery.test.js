@@ -76,7 +76,7 @@ test("negative control: a blind resend to the unkeyed simulator really would dup
   deliver(dir, at, { delay: true });
   const service = inbox(dir, "unkeyed");
   const { action, revision, digest } = service.pending[0];
-  service.send(action, revision, digest);
+  service.send(action, revision, digest, at);
   service.settle();
   assert.equal(inbox(dir, "unkeyed").delivered.length, 2);
   assert.throws(() => deliver(dir, at), /conflict/);
@@ -87,13 +87,15 @@ test("keyed service rejects different content under a retained operation", t => 
   deliver(dir, at);
   const service = inbox(dir, "keyed");
   const other = { ...service.delivered[0].action, target: "public" };
-  assert.throws(() => service.send(other, 1, actionDigest(other, 1)), /conflict/);
+  assert.throws(() => service.send(other, 1, actionDigest(other, 1), at), /conflict/);
   assert.equal(inspect(dir).requests, 1);
 });
 
 test("keyed recovery still checks the clock and original heartbeat before retry", t => {
   const dir = setup(t);
-  run(dir, "service");
+  assert.throws(() => deliver(dir, "2026-05-21T18:04:30.000Z", {
+    checkpoint() { throw new Error("Stopped"); }
+  }), /Stopped/);
   const before = inspect(dir);
   assert.throws(() => deliver(dir, "2026-05-21T18:02:59.999Z"), /backwards/);
   assert.throws(() => deliver(dir, "2026-05-21T18:05:00.001Z"), /heartbeat/);
@@ -145,4 +147,45 @@ test("a dispatch record cannot smuggle a second destination", t => {
   const { runtime } = inspect(dir);
   runtime[1].target = "other";
   assert.throws(() => replayDelivery(runtime), /Unexpected/);
+});
+
+for (const [instant, expected] of [
+  ["18:03:59.999", "retried"],
+  ["18:04:00.000", "reconciled"],
+  ["18:04:00.001", "reconciled"]
+]) {
+  test(`first attempt at 18:03, recovery at ${instant} with fresh heartbeat`, t => {
+    const dir = setup(t);
+    run(dir, "service");
+    assert.equal(deliver(dir, `2026-05-21T${instant}Z`), expected);
+    const result = inspect(dir);
+    assert.equal(result.requests, expected === "retried" ? 2 : 1);
+    assert.equal(result.effects, 1);
+    assert.equal(result.status, "confirmed");
+  });
+}
+
+test("a repeated attempt cannot refresh retention, even on replay", t => {
+  const dir = setup(t);
+  run(dir, "intent");
+  assert.throws(() => deliver(dir, "2026-05-21T18:03:59.999Z", {
+    checkpoint() { throw new Error("Stopped"); }
+  }), /Stopped/);
+  const cutoff = "2026-05-21T18:04:00.000Z";
+  const { runtime } = inspect(dir);
+  assert.throws(() => replayDelivery([...runtime, { ...runtime[1], at: cutoff }]), /window closed/);
+  assert.equal(deliver(dir, cutoff), "wait");
+  assert.equal(run(dir).decision, "wait");
+  assert.equal(inspect(dir).requests, 0);
+  assert.equal(inspect(dir).status, "unknown");
+});
+
+test("negative control: the same key can create a second effect after expiry", t => {
+  const dir = setup(t);
+  run(dir, "service");
+  const service = inbox(dir, "keyed");
+  const { action, revision, digest } = service.delivered[0];
+  service.send(action, revision, digest, "2026-05-21T18:04:00.000Z");
+  assert.equal(inbox(dir, "keyed").delivered.length, 2);
+  assert.throws(() => deliver(dir, "2026-05-21T18:04:00.001Z"), /conflict/);
 });

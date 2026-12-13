@@ -58,7 +58,7 @@ function lost(index) {
   finding(identical ? "Identical runtime records." : "Different runtime records.", [
     "The same operator approved the same reply in two independent sandboxes.",
     "The worker exits after recording intent in A and after the inbox commits in B. It saves no receipt in either case.",
-    "Both workers retry with key reply-42. Inbox A creates a reply. Inbox B recognizes the key and returns its original receipt.",
+    "Both retry with key reply-42 inside the simulated 60-second retention window. Inbox A creates a reply. Inbox B recognizes the key and returns its original receipt.",
     "A recorded receipt now answers repeat requests locally. Neither inbox sees a new request."
   ][index], { before: a, after: b });
 }
