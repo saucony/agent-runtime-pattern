@@ -17,12 +17,12 @@ This repository keeps the operating envelope deliberately small:
 
 A useful agent runtime should not require unlimited machine, attention, network, or credential surface area to prove its own control boundary.
 
-The sample is intentionally plain because the point is not demo polish. The point is to show that the control loop can be inspected, replayed, tested, and redacted without increasing local supply-chain or operational risk.
+The offline viewer reads synthetic traces from the checkout. The CLI uses isolated temporary directories by default and starts local Node processes to reproduce restarts.
 
 ## What This Proves
 
 - The runtime can be tested without registry code.
 - Proof can be regenerated locally.
 - Redaction can run before publication.
-- Action is represented as a stub, not a live integration.
+- Actions run against a file-backed simulator or the original stub.
 - The artifact is small enough for a reviewer to audit quickly.

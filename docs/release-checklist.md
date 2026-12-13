@@ -13,6 +13,7 @@ node scripts/verify-public-ready.js
 Expected result:
 
 - tests pass,
+- offline traces match a new process run,
 - sample proof regenerates,
 - redaction scan passes,
 - dependency artifact check passes.

@@ -25,4 +25,4 @@ Recommendation is not permission.
 
 Approval is scoped to one exact preview.
 
-Completion requires proof.
+The stub requires a proof event with a path. The separate [delivery protocol](architecture.md) requires a matching receipt for confirmation.

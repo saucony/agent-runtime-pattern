@@ -1,6 +1,6 @@
 {
   "name": "agent-runtime-pattern",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Dependency-zero reference pattern for durable, authority-gated AI agent runtimes.",
   "type": "module",
   "private": true,

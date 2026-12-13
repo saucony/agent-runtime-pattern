@@ -1,67 +1,66 @@
-# Architecture
+# Approval and delivery are separate decisions
 
-This repository models an AI agent as a small durable runtime rather than a single prompt.
+The operator reviews one synthetic support reply. A worker can die at any point around a send. We can reconstruct what the operator approved and what the worker recorded. Whether the inbox accepted the reply is a separate fact.
 
-The runtime has four parts:
+## Bind a revision
 
-1. An append-only event log.
-2. A logical lane model that separates control, authority, action, reconciliation, and proof.
-3. A state machine that replays events into current state.
-4. Authority gates that prevent action unless the required proof exists.
+[The reducer](../src/runtime/state-machine.js) snapshots six string fields on each `previewed` event, increments a revision counter starting at one and clears previous approval. A new preview can replace a pending or approved draft before dispatch. Rejected preview IDs stay blocked. Acknowledgement never grants authority.
 
-## State Flow
+[The digest](../src/runtime/action.js) is SHA-256, lowercase hex, over UTF-8 bytes of JavaScript `JSON.stringify` applied to this fixed-order array, with no trailing newline.
 
 ```text
-observed
-  -> researched
-  -> recommended
-  -> previewed
-  -> approval_requested
-     -> acknowledged (optional control event, no authority)
-     -> approved -> executed_stub -> reconciled -> proof_written
-     -> rejected -> proof_written
+["support.reply/v1", revision, operationId, ticketId, previewId, target, context, diff]
 ```
 
-The important boundary is between `recommended` and `approved`.
+- `operationId` identifies the logical request across attempts. Assign a different one for every independent action, even with identical text and preview ID. The fixture uses `reply-42` in isolated universes.
+- `revision` distinguishes an edit followed by an undo. It never resets within a history.
+- `target` names the destination. `context` captures the workspace and policy revision. `diff` is the exact reply. Whitespace and Unicode differences survive. The tuple avoids object key ordering and delimiter collisions.
 
-A recommendation is the agent's opinion. Acknowledgement is only a control-plane signal and does not change the runtime stage. Approval is an operator-scoped authorization for one exact preview. Execution is a stub in this repository so the pattern can be tested without network calls or live integrations.
+The request, decision and stub execution carry the digest. Replay recomputes it from the snapshot. The durable worker accepts only an approved history, locks that snapshot at preparation and sends from it. There is no separate caller-supplied payload. Correct operation IDs, the operator identity, the selected inbox contract, the clock and the completeness of the supplied context are trusted inputs. The code cannot detect a policy change outside the recorded context. A digest alone cannot authenticate a decision.
 
-If a preview is rejected, the rejected preview remains blocked. The runtime may create a new preview for the same ticket, but that new preview has no authority until it goes through `approval_requested` and `approved`.
+## The crash window
 
-## Event Log
+```text
+runtime journal                        inbox journal
+opened (approval history, mode, TTL)
+dispatch  ───────────────────────────► delivered or queued
+          ◄──── receipt can be lost ──
+confirmed (operation, digest, receipt ID)
+```
 
-Events are JSON objects that can be serialized as JSONL. Replaying the log reconstructs runtime state.
+A first attempt creates a single-use marker, then syncs `dispatch` **before** calling the simulator. [Recovery](../src/runtime/delivery.js) reads the runtime journal from scratch. Every permitted send also requires a heartbeat no older than five minutes, inclusive. A read-only lookup can reconcile a result without permission to send.
 
-`appendJsonlEvent` and `appendJsonlEvents` preserve append-only write behavior for event capture. `writeJsonl` exists only for synthetic fixture/snapshot generation.
+| Replayed evidence | Next action |
+| --- | --- |
+| Approved, no attempt | Validate and record first attempt |
+| Attempt, no receipt, retained key | Retry the exact operation and digest within the window |
+| Attempt, no receipt, unkeyed or expired | Look up only. Wait on an empty result. Stop on conflict |
+| Matching receipt | Return locally without another send |
 
-Events must be timestamp-monotonic. A later event may have the same timestamp, but it may not move runtime time backwards.
+[The inbox](../src/runtime/service.js) records each request. A delivery is one visible effect. The keyed fixture treats an identical request as a duplicate for **60 simulated seconds** from delivery. A different digest for the same retained key raises a conflict. The worker starts its shorter or equal window at the **first dispatch**. Repeated attempts cannot extend it. At or beyond the cutoff, it records `expired` before lookup. The inbox keeps positive delivery history even after deduplication expires.
 
-## Logical Lanes
+The fixture uses one logical clock and synchronous keyed sends with zero transit time. The 60-second value makes key expiry observable while the heartbeat is still fresh. It is a test parameter. In a real system a delayed request could cross the provider deadline in transit. Unknown retention, unbounded delivery delay or an unreliable clock would invalidate this retry rule. A safe fallback here is lookup only.
 
-The fixture is stored as one readable JSONL stream, but each event maps to a logical lane:
+An unkeyed request can queue, return no receipt and land later. The worker cannot infer final absence. A crash just before sending can therefore leave a case stuck forever. The deliberate blind retry in [the control](../scripts/scenarios.js) demonstrates the alternative cost.
 
-- liveness,
-- control,
-- observation,
-- recommendation,
-- authority,
-- action,
-- reconciliation,
-- proof.
+## What survives replay
 
-See `docs/lane-model.md`.
+- `replayDelivery(records)` is pure. It reports `ready`, `unknown` or `confirmed` from the runtime records. Confirmation means a matching receipt was recorded. A dispatch counts an attempt that may never have reached the provider.
+- `inspect(directory)` is an observer. It also opens the separate inbox journal, cross-checks a recorded receipt and counts requests, pending work and effects. The recovery policy sees only send responses and lookup results.
+- [Each journal](../src/runtime/journal.js) links records with SHA-256 and stores its latest hash separately. An append syncs the line then the tip. Damaged bytes, missing files, torn tails, reordered records and prefix truncation against a retained tip stop recovery. A crash between writes can require manual repair. There is no automatic truncation.
+- One trusted directory holds one operation and has one writer at a time. The exclusive `dispatch.once` marker blocks a second first attempt after a pre-dispatch journal and tip restore, provided the marker survives. A crash between marker creation and the first append can strand the case. Restoring both a log and its tip can hide history. A coordinated rollback, a forged chain, loss of provider state or a copied directory can defeat the assumptions.
+- Tests exercise process exits at application boundaries. They do not simulate storage hardware failure, directory entry loss on power failure, concurrent writers or adversarial files. No external delivery is claimed.
 
-## Authority Gates
+## API migration from 0.1
 
-Execution is denied unless:
+All original exports remain. Use JSON data with exactly the [declared fields](../src/runtime/validator.js) and UTC timestamps in `YYYY-MM-DDTHH:mm:ss.sssZ` form. Old ID-only approvals cannot be upgraded by hashing whatever text happens to be present. Rebuild the preview and obtain a fresh decision. See [the updated fixture](../src/examples/toy-support-triage.js).
 
-- the current stage is `approved`,
-- the approved preview matches the preview being executed,
-- the preview was not rejected,
-- the heartbeat is fresh,
-- event time has not moved backwards,
-- reconciliation and proof writing happen before completion.
+The original flow still runs through `executed_stub → reconciled → proof_written` or `rejected → proof_written`. Its `assertComplete` checks a recorded proof path. [The generator](../scripts/generate-sample-proof.js) writes the sample file. The plain JSONL helpers remain for fixtures. The delivery branch uses the stricter journals and ends at a receipt, independently of that stub.
 
-## Security Shape
+## Why test these cases?
 
-The implementation is dependency-zero. It uses only local Node built-ins and does not install packages, call network APIs, run containers, or use third-party actions.
+These are design inputs, not benchmarks or claims about currently released SDKs.
+
+- [LangGraph #9185](https://github.com/langchain-ai/langgraph/issues/9185) documents a repeated effect on resume. On October 16, 2026, a contributor explained why a failed node runs again. [OpenAI Agents Python #5409](https://github.com/openai/openai-agents-python/issues/5409) describes a similar gap after approval and led to [a documentation change on October 26](https://github.com/openai/openai-agents-python/pull/5424).
+- [OpenAI Agents Python #5413](https://github.com/openai/openai-agents-python/issues/5413), filed October 24, 2026, reports reuse of a call ID with identical arguments across runs. This motivates a distinct operation identity. [Agents JS #2940](https://github.com/openai/openai-agents-js/pull/2940), merged December 12, 2026, illustrates why alternate execution paths should share the same approval policy.
+- [Stripe’s API v1 reference](https://docs.stripe.com/api/idempotent_requests?lang=node) gives a concrete example of finite idempotency retention. Reusing a removed key can start a new request. This simulator uses its own timing and semantics.

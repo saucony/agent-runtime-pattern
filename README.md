@@ -1,109 +1,44 @@
-# agent-runtime-pattern
+# Did the agent already send the reply?
 
-A dependency-zero reference pattern for durable AI-agent runtimes: append-only event logs, logical event lanes, authority-gated transitions, validation-before-action, heartbeat/liveness, replayable state, and proof artifacts.
+An operator approves one support reply. The worker records its intent, calls the inbox and dies before saving a receipt. On restart, **the same local log fits two different outcomes**.
 
-This repository uses only synthetic examples. It contains no client code, private schemas, credentials, deployment details, private integrations, or live operational data.
+| Where the worker exited | Runtime log | Replies before restart | Requests after recovery | Final replies |
+| --- | --- | ---: | ---: | ---: |
+| Just before the call | `opened → dispatch` | 0 | 1 | 1 |
+| Just after the inbox committed | `opened → dispatch` | 1 | 2 | 1 |
 
-## Why This Exists
+The last column depends on the inbox remembering the operation key. Take that guarantee away and a blind retry produces **two replies**. This project runs both experiments with real Node process exits and an offline, file-backed inbox.
 
-Most agent demos show the happy path: a model decides, a tool runs, and the UI says done.
+## Try it
 
-This repo focuses on the control boundary instead:
+From the repository root with Node.js 20 or newer. No install, credentials or network access.
 
-- observation is not permission,
-- acknowledgement is not permission,
-- recommendation is not permission,
-- approval is scoped to one exact preview,
-- execution is blocked when liveness is stale,
-- completion requires proof.
-
-## Supply Chain Posture
-
-This repo intentionally has no third-party dependencies.
-
-Do not run package-manager install commands to use it. The local verification path uses the already-present Node.js runtime and built-in modules only.
-
-```bash
-node scripts/verify-public-ready.js
+```sh
+node scripts/reply.js
 ```
 
-See:
+Open [examples/replay/index.html](examples/replay/index.html) **from the checkout** in a browser. Select **Crash → Retry with key**, then **Late delivery → Compare retry**. Expand the records under either comparison. The page reads checked-in traces. The CLI recreates them in temporary directories.
 
-- `SECURITY_PREFLIGHT.md`
-- `SECURITY.md`
-- `docs/supply-chain-policy.md`
-- `docs/download-decision-log.md`
-- `docs/release-checklist.md`
-
-## Runtime Flow
-
-```text
-observed
-  -> researched
-  -> recommended
-  -> previewed
-  -> approval_requested
-     -> acknowledged (optional control event, no authority)
-     -> approved -> executed_stub -> reconciled -> proof_written
-     -> rejected -> proof_written
+```sh
+node scripts/reply.js --json           # rejected history, both logs and blind retry control
+node --test test/approval-binding.test.js test/delivery.test.js
+node scripts/verify-public-ready.js    # full suite, trace comparison, sample proof and scans
 ```
 
-## What The Tests Prove
+## Two different questions
 
-- Valid flow reaches `proof_written`.
-- Execution before approval fails.
-- Acknowledgement before approval does not authorize execution.
-- Approval for one preview cannot execute a different preview.
-- Stale heartbeat blocks execution.
-- Rejected preview cannot execute.
-- A replacement preview after rejection requires a new approval.
-- Event timestamps cannot move backwards.
-- Event lanes separate control, authority, action, and proof.
-- Replay reconstructs final state.
-- Completion without proof fails.
-- Post-completion acknowledgement fails.
+**What was approved?** The original [regression test](test/approval-binding.test.js) changes a navigation tip to “Your export was deleted.” With the same preview ID, the old reducer still reached `proof_written`. Approval now binds a [versioned tuple](src/runtime/action.js) containing the operation, revision, ticket, preview, destination, context and exact text. An edit clears authority, even if the next edit restores the original text.
 
-## What This Demonstrates
+**What already happened?** The [delivery loop](src/runtime/delivery.js) records an attempt before the call. A missing receipt means `unknown`. For 60 simulated seconds after the first dispatch it can repeat a keyed request. At the cutoff, or with an unkeyed inbox, it only looks up the result. An empty lookup leaves the operation unresolved because the original request could still arrive. A confirmed operation answers repeats locally.
 
-The fixture is intentionally small, but the pattern maps to larger agent infrastructure concerns:
+The tradeoff is visible in [the restart tests](test/delivery.test.js). An unkeyed worker that dies just before sending can remain stuck forever. Its local history looks exactly like a lost receipt.
 
-- stateful workflows for long-running agent tasks,
-- control-plane events separated from action authority,
-- replayable state for debugging and evaluation,
-- liveness checks before consequential execution,
-- clean boundaries between recommendation, approval, action, reconciliation, and proof,
-- local verification without expanding supply-chain risk.
+## Review the boundary
 
-## Files To Read First
+- [Run one incident by hand](docs/reviewer-guide.md) and inspect the two journals after each process.
+- [Read the protocol and migration notes](docs/architecture.md) for the byte format, provider assumptions, failure limits and dated design references.
+- [Inspect the original event fixture](examples/toy_support_triage/expected-events.jsonl) and its [stub proof](examples/toy_support_triage/sample-proof.md).
 
-- `docs/architecture.md`
-- `docs/reviewer-guide.md`
-- `docs/lane-model.md`
-- `docs/authority-ladder.md`
-- `docs/operating-envelope.md`
-- `docs/workorder-template.md`
-- `docs/evidence-checklist.md`
-- `examples/toy_support_triage/sample-proof.md`
-- `CHANGELOG.md`
+Synthetic data, one writer per directory, trusted approval input and an intact provider history. Hashes check consistency. They cannot authenticate an operator or detect a coordinated rollback. The experiment makes no exactly-once or production security guarantee.
 
-## Run It
-
-```bash
-node --test
-node scripts/generate-sample-proof.js
-node scripts/verify-public-ready.js
-```
-
-These commands use Node built-ins only. They do not install packages, contact registries, call APIs, or run live integrations.
-
-## What This Deliberately Omits
-
-- Live tool calls.
-- API keys.
-- Registry dependencies.
-- CI workflows.
-- Browser extensions.
-- Containers.
-- Private system details.
-
-The point is not to make an impressive app shell. The point is to show a small, inspectable runtime boundary that refuses unsafe action.
+[Security policy](SECURITY.md) · [Supply chain](docs/supply-chain-policy.md) · [Changelog](CHANGELOG.md)
