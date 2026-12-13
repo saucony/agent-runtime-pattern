@@ -21,18 +21,34 @@ export function inbox(directory, mode, create = false) {
 
   const delivered = [];
   const pending = [];
-  const requests = log.records.slice(1);
-  for (const record of requests) {
-    const { kind, action, revision, digest } = record;
+  for (const record of log.records.slice(1)) {
+    const { kind, action, revision, digest, at } = record;
     if (actionDigest(action, revision) !== digest) throw new Error("Inbox digest mismatch");
-    if (kind === "queued") pending.push(record);
+    if (mode === "keyed") {
+      const expected = retainedReceipt(action.operationId, digest, at) ? "duplicate" : "delivered";
+      if (kind !== expected) throw new Error("Invalid keyed inbox history");
+      if (kind === "delivered") delivered.push(record);
+    } else if (kind === "queued") pending.push(record);
     else if (kind === "delivered") delivered.push(record);
     else if (kind === "settled" && pending[0]?.digest === digest) {
       pending.shift();
       delivered.push(record);
-    } else if (kind !== "duplicate" || !lookup(action.operationId, digest)) {
+    } else {
       throw new Error("Invalid inbox history");
     }
+  }
+
+  // The key cache can expire and start over. Reconciliation still checks
+  // the complete delivery history, including effects from older periods.
+  function retainedReceipt(operationId, digest, at) {
+    const now = parseTime(at);
+    const index = delivered.findLastIndex(row => row.action.operationId === operationId);
+    if (index < 0) return null;
+    const age = now - parseTime(delivered[index].at);
+    if (age < 0) throw new Error("Inbox clock moved backwards");
+    if (age >= ttl) return null;
+    if (delivered[index].digest !== digest) throw new Error("Inbox conflict");
+    return { operationId, digest, id: `reply-${index + 1}` };
   }
 
   function lookup(operationId, digest) {
@@ -44,13 +60,11 @@ export function inbox(directory, mode, create = false) {
 
   function send(action, revision, digest, at, delay = false) {
     if (actionDigest(action, revision) !== digest) throw new Error("Inbox digest mismatch");
-    const now = parseTime(at);
     const entry = { action, revision, digest, at };
     if (mode === "keyed") {
       if (delay) throw new Error("Delay only supported for unkeyed requests");
-      const prior = delivered.find(row => row.action.operationId === action.operationId);
-      if (prior && now - parseTime(prior.at) < ttl) {
-        const existing = lookup(action.operationId, digest);
+      const existing = retainedReceipt(action.operationId, digest, at);
+      if (existing) {
         log.append({ kind: "duplicate", ...entry });
         return existing;
       }

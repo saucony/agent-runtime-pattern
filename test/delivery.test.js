@@ -189,3 +189,16 @@ test("negative control: the same key can create a second effect after expiry", t
   assert.equal(inbox(dir, "keyed").delivered.length, 2);
   assert.throws(() => deliver(dir, "2026-05-21T18:04:00.001Z"), /conflict/);
 });
+
+test("an expired key starts a new retention period, but lookup still sees both effects", t => {
+  const dir = setup(t);
+  deliver(dir, at);
+  const service = inbox(dir, "keyed");
+  const { action, revision, digest } = service.delivered[0];
+  const second = service.send(action, revision, digest, "2026-05-21T18:04:00.000Z");
+  const again = inbox(dir, "keyed").send(action, revision, digest, "2026-05-21T18:04:00.001Z");
+  assert.deepEqual(again, second);
+  const restored = inbox(dir, "keyed");
+  assert.equal(restored.delivered.length, 2);
+  assert.throws(() => restored.lookup(action.operationId, digest), /conflict/);
+});
