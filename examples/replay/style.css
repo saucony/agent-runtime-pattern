@@ -53,6 +53,7 @@ footer { flex-wrap: wrap; font-size: 13px; padding: 18px 0 30px; color: var(--mu
   #comparison { grid-template-columns: 1fr; gap: 10px }
   nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px }
   nav button { font-size: 13px; padding: 10px 0 }
+  nav button span { display: block; font: 12px/1.6 var(--mono) }
   #steps button { padding: 6px 9px; font-size: 13px; flex: 1 }
   article { padding: 16px }
   header span { max-width: 14ch; text-align: right }
