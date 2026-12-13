@@ -1,3 +1,4 @@
+import { parseTime } from "./heartbeat.js";
 import { ACTION_FIELDS } from "./action.js";
 
 const REQUIRED_BY_TYPE = {
@@ -48,9 +49,7 @@ export function validateEvent(event) {
     }
   }
 
-  if (Number.isNaN(Date.parse(event.at))) {
-    throw new Error("at must be a valid timestamp");
-  }
+  parseTime(event.at, "at");
 
   if (event.type === "researched") {
     if (!Array.isArray(event.sources) || event.sources.some((source) => typeof source !== "string" || source.trim() === "")) {
