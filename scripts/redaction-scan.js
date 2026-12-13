@@ -93,7 +93,7 @@ async function* walk(directory) {
 }
 
 function isTextFile(fileName) {
-  return /\.(js|json|jsonl|md|txt|yml|yaml)$/.test(fileName) || fileName === "LICENSE";
+  return /\.(js|json|jsonl|md|txt|yml|yaml|css|html|svg)$/.test(fileName) || fileName === "LICENSE";
 }
 
 function relative(filePath) {

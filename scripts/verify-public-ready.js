@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 
 const COMMANDS = [
   ["node", ["--test"]],
+  ["node", ["scripts/build-replay.js", "--check"]],
   ["node", ["scripts/generate-sample-proof.js"]],
   ["node", ["scripts/redaction-scan.js"]],
   ["node", ["scripts/no-dependency-install-artifacts.js"]]

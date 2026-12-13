@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createToySupportTriageEvents } from "../src/examples/toy-support-triage.js";
-import { inspect, replayEvents } from "../src/index.js";
+import { inbox } from "../src/runtime/service.js";
+import { actionDigest, inspect, replayEvents } from "../src/index.js";
 
 function edited() {
   const events = createToySupportTriageEvents();
@@ -14,9 +15,28 @@ function edited() {
     replayEvents(events);
   } catch (error) {
     if (!error.message.includes("digest mismatch")) throw error;
-    return { original, events, reason: error.message };
+    const revisedDigest = actionDigest(events[4], 1);
+    return { original, events, revisedDigest, reason: error.message };
   }
   throw new Error("Edited preview reached proof");
+}
+
+// Counterfactual only. Skip the runtime in a separate sandbox so reviewers
+// can measure the effect of a blind retry against the very same simulator.
+function blindRetry() {
+  const root = mkdtempSync(join(tmpdir(), "blind-control-"));
+  try {
+    const service = inbox(root, "unkeyed", true);
+    const events = createToySupportTriageEvents().slice(0, 8);
+    const { action, revision, approvedDigest } = replayEvents(events);
+    service.send(action, revision, approvedDigest, true);
+    const empty = service.lookup(action.operationId, approvedDigest);
+    service.send(action, revision, approvedDigest);
+    service.settle();
+    return { empty, effects: service.delivered.length, inbox: service.records };
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 }
 
 function trace(mode, commands) {
@@ -42,13 +62,14 @@ function trace(mode, commands) {
 export function runIncidents() {
   return {
     edit: edited(),
+    blind: blindRetry(),
     before: trace("keyed", ["run intent", "run", "run"]),
     after: trace("keyed", ["run service", "run", "run"]),
     late: trace("unkeyed", ["run delay", "run", "settle", "run"])
   };
 }
 
-export function describe({ edit, before, after, late }) {
+export function describe({ edit, blind, before, after, late }) {
   const lines = [
     "REPLY 42   /   One approval, one synthetic inbox",
     "",
@@ -67,6 +88,6 @@ export function describe({ edit, before, after, late }) {
     }
   }
   lines.push("", "Keyed retry reuses reply-42. Without deduplication, an empty lookup means wait.",
-    "Use --json for both logs and the rejected history. All replies stay on disk in temporary fixtures.");
+    `Blind retry control → ${blind.effects} replies. Use --json for both logs and the rejected history.`);
   return lines.join("\n");
 }
