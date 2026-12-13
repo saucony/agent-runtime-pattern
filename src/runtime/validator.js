@@ -23,17 +23,26 @@ export function validateEvent(event) {
     throw new Error("Event must be an object");
   }
 
-  if (!EVENT_TYPES.includes(event.type)) {
+  if (!Object.hasOwn(event, "type") || !EVENT_TYPES.includes(event.type)) {
     throw new Error(`Unsupported event type: ${event.type}`);
   }
 
-  for (const field of REQUIRED_BY_TYPE[event.type]) {
+  return validateFields(event, "type", REQUIRED_BY_TYPE[event.type]);
+}
+
+export function validateDispatch(event) {
+  if (event.kind !== "dispatch") throw new Error("Expected dispatch");
+  return validateFields(event, "kind", ["ticketId", "previewId", "digest", "at"]);
+}
+
+function validateFields(event, tag, required) {
+  for (const field of required) {
     if (!Object.hasOwn(event, field)) {
-      throw new Error(`Missing required field '${field}' for ${event.type}`);
+      throw new Error(`Missing required field '${field}' for ${event[tag]}`);
     }
   }
 
-  for (const field of REQUIRED_BY_TYPE[event.type]) {
+  for (const field of required) {
     if (field === "sources") {
       continue;
     }
@@ -44,8 +53,8 @@ export function validateEvent(event) {
   }
 
   for (const field of Object.keys(event)) {
-    if (field !== "type" && !REQUIRED_BY_TYPE[event.type].includes(field)) {
-      throw new Error(`Unexpected field '${field}' for ${event.type}`);
+    if (field !== tag && !required.includes(field)) {
+      throw new Error(`Unexpected field '${field}' for ${event[tag]}`);
     }
   }
 

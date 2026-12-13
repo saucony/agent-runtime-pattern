@@ -138,3 +138,11 @@ test("a retained marker stops a paired journal and tip rewind for an unkeyed act
   assert.throws(() => deliver(dir, at), { code: "EEXIST" });
   assert.equal(inspect(dir).effects, 1);
 });
+
+test("a dispatch record cannot smuggle a second destination", t => {
+  const dir = setup(t);
+  deliver(dir, at);
+  const { runtime } = inspect(dir);
+  runtime[1].target = "other";
+  assert.throws(() => replayDelivery(runtime), /Unexpected/);
+});

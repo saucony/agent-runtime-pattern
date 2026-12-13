@@ -1,7 +1,16 @@
+import { validateDispatch, validateEvent } from "./validator.js";
 import { checkDigest } from "./action.js";
 import { isHeartbeatFresh } from "./heartbeat.js";
 
 export function assertCanExecute(state, event) {
+  if (event.kind === "dispatch") {
+    validateDispatch(event);
+  } else {
+    validateEvent(event);
+    if (event.type !== "executed_stub") throw new Error("Expected execution event");
+  }
+  if (Date.parse(event.at) < Date.parse(state.lastEventAt)) throw new Error("Clock moved backwards");
+
   if (state.stage !== "approved") {
     throw new Error("Execution denied: action has not been approved");
   }

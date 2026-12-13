@@ -7,6 +7,7 @@ import { inbox } from "./service.js";
 import { parseTime } from "./heartbeat.js";
 
 export function prepare(directory, events, mode) {
+  if (!["keyed", "unkeyed"].includes(mode)) throw new Error("Unknown inbox contract");
   const state = replayEvents(events);
   if (state.stage !== "approved") throw new Error("Expected an approved history");
   mkdirSync(directory);
@@ -21,7 +22,8 @@ function validateAttempt(state, attempt, lastAt) {
 
 function checkReceipt(state, receipt) {
   if (receipt?.operationId !== state.action.operationId ||
-      receipt.digest !== state.approvedDigest || !/^reply-[1-9]\d*$/.test(receipt.id)) {
+      receipt.digest !== state.approvedDigest || typeof receipt.id !== "string" ||
+      !/^reply-[1-9]\d*$/.test(receipt.id)) {
     throw new Error("Receipt does not match approved action");
   }
 }

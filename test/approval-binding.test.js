@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { actionDigest, applyEvent } from "../src/index.js";
+import { actionDigest, applyEvent, assertCanExecute } from "../src/index.js";
 import { createToySupportTriageEvents } from "../src/examples/toy-support-triage.js";
 import { replayEvents } from "../src/runtime/replay.js";
 
@@ -10,7 +10,6 @@ test("same preview ID, edited reply, original approval cannot reach proof", () =
   events.find(event => event.type === "previewed").diff = "Your export was deleted.";
   assert.throws(() => replayEvents(events), /digest mismatch/);
 });
-
 
 for (const field of ["target", "context", "operationId", "diff"]) {
   test(`same preview ID cannot borrow an approval after changing ${field}`, () => {
@@ -52,4 +51,12 @@ test("frozen snapshot, stable field order and closed schema", () => {
   assert.throws(() => applyEvent(state, { ...events[8], target: "public" }), /Unexpected field/);
   delete events[7].digest;
   assert.throws(() => applyEvent(replayEvents(createToySupportTriageEvents().slice(0, 7)), events[7]), /digest/);
+});
+
+test("the public gate rejects a second payload and a non-execution event", () => {
+  const events = createToySupportTriageEvents();
+  const state = replayEvents(events.slice(0, 8));
+  assert.doesNotThrow(() => assertCanExecute(state, events[8]));
+  assert.throws(() => assertCanExecute(state, { ...events[8], diff: "Other" }), /Unexpected/);
+  assert.throws(() => assertCanExecute(state, events[7]), /execution event/);
 });
